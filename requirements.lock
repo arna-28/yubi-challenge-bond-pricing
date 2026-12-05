@@ -1,0 +1,9 @@
+# Fully pinned runtime + test dependencies (installed with --no-deps in Docker)
+numpy==2.2.3
+pytest==8.3.4
+iniconfig==2.0.0
+packaging==24.2
+pluggy==1.5.0
+hypothesis==6.125.2
+attrs==25.1.0
+sortedcontainers==2.4.0
