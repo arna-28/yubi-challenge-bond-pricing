@@ -42,6 +42,8 @@ class Bond:
     calendar: HolidayCalendar = field(default_factory=HolidayCalendar)
 
     def __post_init__(self):
+        if self.maturity <= self.issue_date:
+            raise ValueError("maturity must be after issue date")
         if self.coupon_rate < 0:
             raise ValueError("coupon_rate must be non-negative")
         if self.redemption <= 0:

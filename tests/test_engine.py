@@ -71,3 +71,30 @@ def test_empty_file(tmp_path):
     p.write_text(HEADER)
     quotes, rejected = parse_quotes(p)
     assert quotes == [] and rejected == []
+
+
+def test_absurd_price_is_rejected_not_fatal(tmp_path):
+    """A bond 16 days from maturity quoted at 47.6 implies a ~10^6 % yield."""
+    p = tmp_path / "a.csv"
+    p.write_text(HEADER + GOOD[0] + "\n" +
+                 "X,2015-02-10,2026-12-23,0.0737,1,ACT/360,2026-12-07,CLEAN_PRICE,47.585\n")
+    quotes, rejected = parse_quotes(p)
+    res = price_batch(quotes, mode="fast")
+    assert len(res.rows) == 1 and res.rows[0]["bond_id"] == "A"
+    assert len(res.rejected) == 1 and "yield solve failed" in res.rejected[0]["error"]
+
+
+def test_engine_parity_on_generated_stress_data(tmp_path):
+    """Mixed conventions/widths: bucketed fast path == Decimal reference row by row."""
+    from bondpricer.datagen import write_dataset
+
+    qpath, _ = write_dataset(tmp_path, n_bonds=150, n_quotes=600, seed=123)
+    quotes, _ = parse_quotes(qpath)
+    fast = {r["row"]: r for r in price_batch(quotes, mode="fast").rows}
+    ref = {r["row"]: r for r in price_batch(quotes, mode="reference").rows}
+    assert set(fast) == set(ref)
+    for row, r in ref.items():
+        f = fast[row]
+        scale = max(1.0, float(r["dirty_price"]) / 100)
+        assert abs(float(f["dirty_price"]) - float(r["dirty_price"])) < 1e-8 * scale
+        assert abs(float(f["yield"]) - float(r["yield"])) < 1e-10

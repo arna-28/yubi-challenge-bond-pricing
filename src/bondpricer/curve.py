@@ -49,6 +49,18 @@ class ZeroCurve:
     def discount(self, t: float) -> float:
         return math.exp(-self.zero_rate(t) * t)
 
+    def discount_array(self, t):
+        """Vectorised ``discount`` with identical interpolation/extrapolation."""
+        import numpy as np
+
+        t = np.asarray(t, dtype=float)
+        ts = np.asarray(self.times)
+        rs = np.asarray(self.rates)
+        rt = np.interp(t, ts, rs * ts)  # linear in r*t between pillars
+        with np.errstate(divide="ignore", invalid="ignore"):
+            r = np.where(t <= ts[0], rs[0], np.where(t >= ts[-1], rs[-1], rt / np.where(t > 0, t, 1.0)))
+        return np.exp(-r * t)
+
     def time_of(self, d: date) -> float:
         return (d - self.curve_date).days / 365.0
 
