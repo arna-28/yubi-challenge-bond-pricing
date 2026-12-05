@@ -163,6 +163,17 @@ def price_batch(quotes: list[Quote], *, mode: str = "fast", curve: ZeroCurve | N
 
     cache = CashFlowCache()
     flows = [cache.get(q.bond, q.settlement) for q in quotes]
+    keep = []
+    for q, cf in zip(quotes, flows):
+        if q.quote_type == "CLEAN_PRICE" and all(t == 0 for t in cf.periods):
+            rejected.append({"row": q.row, "bond_id": q.bond.bond_id,
+                             "error": "yield undefined: no remaining accrual time under the bond's day count"})
+        else:
+            keep.append((q, cf))
+    quotes = [q for q, _ in keep]
+    flows = [cf for _, cf in keep]
+    if not quotes:
+        return BatchResult([], rejected, {"total_s": time.perf_counter() - t0})
     t1 = time.perf_counter()
     cfm = vec.CashFlowMatrix.from_cashflows(flows)
     is_yield = np.array([q.quote_type == "YIELD" for q in quotes], dtype=bool)

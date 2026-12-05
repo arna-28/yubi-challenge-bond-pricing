@@ -77,6 +77,10 @@ def yield_from_dirty_price(cf: CashFlows, target: Decimal, guess: Decimal | None
         target = D(target)
         if target <= 0:
             raise ValueError("price must be positive")
+        if all(t == 0 for t in cf.periods):
+            # e.g. 30E/360, settle on the 30th, final coupon on the 31st: zero
+            # convention-days remain, so price does not depend on yield.
+            raise ValueError("yield undefined: no remaining accrual time under the bond's day count")
         f = cf.compounding
         floor = -D(f) * (1 - D("1e-9"))
 
