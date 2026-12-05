@@ -1,10 +1,9 @@
 # Problem 1 – High-Precision Bond Pricing Engine
 
-**Candidate Name:** _<Full Name>_
-**Institution & Roll Identifier:** _<College Name> | <Roll Number>_
-**GitHub Repository Link:** _<URL>_
-**Target Commit Hash:** _<SHA of the frozen commit>_
-
+**Candidate Name:** Arna Bhattacharya
+**Institution & Roll Identifier:** VIT | 23BCE1505
+**GitHub Repository Link:** https://github.com/arna-28/yubi-challenge-bond-pricing
+**Target Commit Hash:** 058cd41
 ## 1. Problem Definition
 Price fixed-rate bonds deterministically and at volume. Correctness depends on conventions as much as maths: day counts, stubs, end-of-month rolls and accrued interest. A one-day schedule error moves the price by basis points.
 
@@ -25,7 +24,7 @@ A CLI (`price | generate | bench | demo`), CSV in and out: a pricing engine sits
 - **Yield solver:** Newton guarded by a bisection bracket; price is strictly decreasing and convex in yield, so convergence is guaranteed.
 - **Fast path:** cash flows sit in zero-padded matrices that are **bucketed by power-of-two width**. Matrices are built once per unique (bond, settlement) and then gathered per quote. Newton runs over the whole batch and stops updating rows that have converged.
 - **Curve:** linear in r·t (piecewise-flat forwards); z-spread by Newton on settlement-forwarded weights.
-
+- **Elasticity:** the problem's "price elasticity" is implemented as yield elasticity, (dP/P)/(dy/y) = −modified duration × yield.
 ## 5. Invariants & Edge Conditions
 Tested with Hypothesis, 300 random term sheets per property:
 - yield → price → yield round-trips within 1e-20
@@ -68,4 +67,3 @@ Flaws it introduced, and how they were diagnosed:
 3. **Missed edge case:** the 30E/360 zero-time case was not anticipated. Hypothesis found it.
 4. **Misleading error:** the `Bond` class validated maturity lazily, so a maturity before the issue date was reported as a settlement error.
 
-_<Add your own entries.>_
